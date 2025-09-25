@@ -1,0 +1,336 @@
+<!DOCTYPE html>  
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CONSULTORIO LARIANCO</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body{
+      font-family:'Segoe UI',sans-serif;
+      margin:0;padding:20px;
+      background:#d0eaff url('https://www.transparenttextures.com/patterns/medical.png') repeat fixed;
+      color:#333;
+    }
+    h1,h2{color:#004080;text-align:center;text-shadow:1px 1px #fff}
+    .main-container{
+      display:grid;
+      grid-template-columns:140px 1fr 140px;
+      gap:20px;
+      align-items:start;
+    }
+    .icons{
+      display:flex;flex-direction:column;align-items:center;gap:30px;
+      padding-top:20px;animation:floaty 8s ease-in-out infinite;
+    }
+    .icons img{
+      width:120px;height:120px;object-fit:contain;
+      border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,0.18);
+      background:rgba(255,255,255,0.8);padding:8px;
+    }
+    @keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-18px)}100%{transform:translateY(0)}}
+    form{
+      background:rgba(255,255,255,0.95);padding:20px;border-radius:10px;
+      max-width:700px;margin:auto;box-shadow:0 4px 8px rgba(0,0,0,.2)
+    }
+    input,textarea,select{display:block;margin-bottom:10px;width:100%;
+      padding:10px;font-size:1em;border:1px solid #ccc;border-radius:5px;box-sizing:border-box}
+    label{font-weight:bold;color:#333;margin-top:10px}
+    button{background:#4a90e2;color:#fff;border:none;border-radius:5px;
+      padding:10px 20px;font-size:1em;cursor:pointer;margin-top:10px}
+    button:hover{background:#357ab8}
+    #registros{max-width:700px;margin:30px auto}
+    .registro{background:rgba(255,255,255,0.95);border-left:5px solid #4a90e2;
+      padding:15px;margin-bottom:15px;border-radius:8px;
+      box-shadow:0 2px 6px rgba(0,0,0,.1);cursor:pointer}
+    .registro:hover{background:#eef}
+    .registro button{background:#e74c3c;margin-top:8px}
+    .registro button:hover{background:#c0392b}
+    .export-btn{display:block;margin:20px auto;background:#2c3e50}
+    .export-btn:hover{background:#1a252f}
+  </style>
+</head>
+<body>
+<h1>CONSULTORIO LARIANCO</h1>
+
+<div class="main-container">
+  <div class="icons" aria-hidden="true">
+    <img src="https://cdn-icons-png.flaticon.com/512/2966/2966489.png" alt="Cruz médica">
+    <img src="https://cdn-icons-png.flaticon.com/512/2966/2966482.png" alt="Estetoscopio">
+    <img src="https://cdn-icons-png.flaticon.com/512/833/833314.png" alt="Corazón">
+  </div>
+
+  <div>
+    <form id="formHistoria">
+      <label>Nombre Completo:</label><input id="nombre" required>
+      <label>Edad:</label><input id="edad" type="number" min="0" required>
+      <label>Fecha de Nacimiento:</label><input id="fechaNacimiento" type="date" required>
+      <label>Sexo:</label>
+      <select id="sexo" required>
+        <option value="">Seleccione</option><option>Masculino</option><option>Femenino</option><option>Otro</option>
+      </select>
+
+      <label>¿Es alérgico a medicamentos?</label><textarea id="alergias"></textarea>
+      <label>¿Tiene alguna comorbilidad?</label><textarea id="comorbilidades"></textarea>
+      <label>Motivo de la consulta:</label><textarea id="motivo" required></textarea>
+      <label>Examen físico:</label><textarea id="examen"></textarea>
+
+      <label>Diagnóstico:</label>
+      <input id="diagnostico" list="listaDiagnosticos" required>
+      <datalist id="listaDiagnosticos">
+        <option value="Dengue sin signos de alarma">
+        <option value="Dengue con signos de alarma">
+        <option value="Dengue grave">
+        <option value="Hipertensión arterial">
+        <option value="Diabetes mellitus tipo 2">
+        <option value="Faringitis aguda">
+        <option value="Amigdalitis aguda">
+        <option value="Pie diabético">
+        <option value="Úlcera por presión">
+        <option value="Cefalea">
+        <option value="Otitis media aguda">
+        <option value="Conjuntivitis aguda">
+        <option value="Enterocolitis">
+        <option value="Gastroenterocolitis">
+        <option value="Artralgia">
+        <option value="Lumbalgia">
+        <option value="Dorsalgia">
+        <option value="Espolón calcáneo">
+        <option value="Herida">
+        <option value="Dislipidemia">
+        <option value="Infección de vías urinarias">
+      </datalist>
+
+      <label>Código CIE-10:</label><input id="cie10" readonly placeholder="Se llenará automáticamente">
+
+      <label>Tratamiento:</label><textarea id="tratamiento" required></textarea>
+      <label>Notas adicionales:</label><textarea id="notas"></textarea>
+
+      <button type="submit">Guardar Historia Clínica</button>
+    </form>
+
+    <button onclick="abrirUltima()" class="export-btn">📄 Abrir Historia Clínica</button>
+    <button onclick="exportarAExcel()" class="export-btn">📤 Exportar a Excel</button>
+    <h2>Registros Guardados</h2>
+    <div id="registros"></div>
+  </div>
+
+  <div class="icons" aria-hidden="true">
+    <img src="https://cdn-icons-png.flaticon.com/512/2966/2966500.png" alt="Medicamentos">
+    <img src="https://cdn-icons-png.flaticon.com/512/2966/2966490.png" alt="Hospital">
+    <img src="https://cdn-icons-png.flaticon.com/512/2966/2966534.png" alt="Doctor">
+  </div>
+</div>
+
+<script>
+  const cie10Map={
+    "Dengue sin signos de alarma":"A90","Dengue con signos de alarma":"A91","Dengue grave":"A97",
+    "Hipertensión arterial":"I10","Diabetes mellitus tipo 2":"E11","Faringitis aguda":"J02","Amigdalitis aguda":"J03",
+    "Pie diabético":"E11.621","Úlcera por presión":"L89","Cefalea":"R51","Otitis media aguda":"H66",
+    "Conjuntivitis aguda":"H10","Enterocolitis":"A09","Gastroenterocolitis":"A09.9","Artralgia":"M25.5",
+    "Lumbalgia":"M54.5","Dorsalgia":"M54.6","Espolón calcáneo":"M77.3","Herida":"T14.1",
+    "Dislipidemia":"E78","Infección de vías urinarias":"N39.0"
+  };
+
+  const form=document.getElementById("formHistoria");
+  const registrosDiv=document.getElementById("registros");
+  const diagnostico=document.getElementById("diagnostico");
+  const cie10=document.getElementById("cie10");
+
+  diagnostico.addEventListener("input",()=>{ cie10.value=cie10Map[diagnostico.value.trim()]||""; });
+
+  function obtenerRegistros(){ return JSON.parse(localStorage.getItem("historiasClinicas")||"[]"); }
+  function guardarRegistros(data){ localStorage.setItem("historiasClinicas",JSON.stringify(data)); window.dispatchEvent(new Event("storage")); }
+
+  function mostrarRegistros(){
+    const registros=obtenerRegistros(); registrosDiv.innerHTML="";
+    registros.forEach((r,i)=>{
+      const d=document.createElement("div"); d.className="registro";
+      d.innerHTML=`<strong>${r.nombre}</strong> (${r.edad} años)<br><strong>Dx:</strong> ${r.diagnostico} (${r.cie10||''})<br><em>${r.motivo}</em>`;
+      d.onclick=()=>abrirHistoria(i);
+      const btn=document.createElement("button"); btn.textContent="Eliminar";
+      btn.onclick=(ev)=>{ev.stopPropagation();eliminarRegistro(i);};
+      d.appendChild(document.createElement("br")); d.appendChild(btn);
+      registrosDiv.appendChild(d);
+    });
+  }
+
+  function eliminarRegistro(i){ const r=obtenerRegistros(); r.splice(i,1); guardarRegistros(r); mostrarRegistros(); }
+
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    const r={
+      id:Date.now(), nombre:nombre.value, edad:edad.value, fechaNacimiento:fechaNacimiento.value, sexo:sexo.value,
+      alergias:alergias.value, comorbilidades:comorbilidades.value, motivo:motivo.value, examen:examen.value,
+      diagnostico:diagnostico.value, cie10:cie10.value, tratamiento:tratamiento.value, notas:notas.value
+    };
+    const arr=obtenerRegistros(); arr.push(r); guardarRegistros(arr);
+    form.reset(); cie10.value=""; mostrarRegistros(); alert("✅ Registro guardado");
+  });
+
+  function exportarAExcel(){
+    const data=obtenerRegistros(); if(!data.length){alert("No hay registros");return;}
+    const hoja=XLSX.utils.json_to_sheet(data); const libro=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro,hoja,"Historias"); XLSX.writeFile(libro,"historias_clinicas.xlsx");
+  }
+
+  function abrirHistoria(idx){
+    const r=obtenerRegistros()[idx];
+    const popup=window.open("","_blank");
+    popup.document.write(`
+      <html><head><title>Historia Clínica</title>
+      <style>
+        body{font-family:Segoe UI,sans-serif;margin:20px}
+        input,textarea{width:100%;margin:5px 0;padding:6px}
+        button{background:#4a90e2;color:#fff;border:none;padding:8px 14px;border-radius:5px}
+      </style></head><body>
+        <h1>CONSULTORIO LARIANCO</h1>
+        <h2>Editar Historia</h2>
+        <label>Nombre:<input id="n" value="${r.nombre}"></label>
+        <label>Edad:<input id="e" value="${r.edad}"></label>
+        <label>Fecha Nac:<input id="fn" type="date" value="${r.fechaNacimiento}"></label>
+        <label>Sexo:<input id="sx" value="${r.sexo}"></label>
+        <label>Alergias:<textarea id="al">${r.alergias||''}</textarea></label>
+        <label>Comorbilidades:<textarea id="co">${r.comorbilidades||''}</textarea></label>
+        <label>Motivo:<textarea id="mo">${r.motivo}</textarea></label>
+        <label>Examen:<textarea id="ex">${r.examen||''}</textarea></label>
+        <label>Diagnóstico:<input id="dg" value="${r.diagnostico}" list="listDx"></label>
+        <datalist id="listDx">
+          ${Object.keys(cie10Map).map(dx=>`<option value="${dx}">`).join("")}
+        </datalist>
+        <label>CIE10:<input id="c" value="${r.cie10}"></label>
+        <label>Tratamiento:<textarea id="tr">${r.tratamiento}</textarea></label>
+        <label>Notas:<textarea id="nt">${r.notas||''}</textarea></label>
+        <button onclick="guardar()">💾 Guardar Cambios</button>
+        <script>
+          const cie10Map=${JSON.stringify(cie10Map)};
+          const dg=document.getElementById('dg'); const cie=document.getElementById('c');
+          dg.addEventListener('input',()=>{ cie.value=cie10Map[dg.value.trim()]||''; });
+          function guardar(){
+            const arr=JSON.parse(localStorage.getItem('historiasClinicas'))||[];
+            arr[${idx}]={...arr[${idx}],
+              nombre:n.value,edad:e.value,fechaNacimiento:fn.value,sexo:sx.value,
+              alergias:al.value,comorbilidades:co.value,motivo:mo.value,examen:ex.value,
+              diagnostico:dg.value,cie10:c.value,tratamiento:tr.value,notas:nt.value};
+            localStorage.setItem('historiasClinicas',JSON.stringify(arr));
+            alert('✅ Cambios guardados'); window.close();
+          }
+        <\/script>
+      
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("form");
+  const tableBody = document.querySelector("tbody");
+  const msg = document.createElement("p");
+  form.parentNode.insertBefore(msg, form);
+
+  async function loadData() {
+    try {
+      const res = await fetch("/api/pacientes");
+      const data = await res.json();
+      tableBody.innerHTML = "";
+      data.forEach(item => {
+        const tr = document.createElement("tr");
+        Object.values(item).forEach(v => {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+      });
+    } catch(err) {
+      console.error("Error cargando datos:", err);
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const obj = Object.fromEntries(formData.entries());
+    try {
+      const res = await fetch("/api/pacientes", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(obj)
+      });
+      if (res.ok) {
+        msg.textContent = "Registro guardado correctamente ✅";
+        form.reset(); // limpiar formulario
+        loadData(); // refrescar listado
+      } else {
+        msg.textContent = "Error al guardar ❌";
+      }
+    } catch(err) {
+      console.error("Error al guardar:", err);
+      msg.textContent = "Error de conexión ❌";
+    }
+  });
+
+  loadData();
+});
+</script>
+
+</body></html>
+    `);
+    popup.document.close();
+  }
+
+  function abrirUltima(){ const arr=obtenerRegistros(); if(!arr.length){alert("No hay registros");return;} abrirHistoria(arr.length-1); }
+  window.addEventListener("storage",mostrarRegistros);
+  mostrarRegistros();
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("form");
+  const tableBody = document.querySelector("tbody");
+  const msg = document.createElement("p");
+  form.parentNode.insertBefore(msg, form);
+
+  async function loadData() {
+    try {
+      const res = await fetch("/api/pacientes");
+      const data = await res.json();
+      tableBody.innerHTML = "";
+      data.forEach(item => {
+        const tr = document.createElement("tr");
+        Object.values(item).forEach(v => {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+      });
+    } catch(err) {
+      console.error("Error cargando datos:", err);
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const obj = Object.fromEntries(formData.entries());
+    try {
+      const res = await fetch("/api/pacientes", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(obj)
+      });
+      if (res.ok) {
+        msg.textContent = "Registro guardado correctamente ✅";
+        form.reset(); // limpiar formulario
+        loadData(); // refrescar listado
+      } else {
+        msg.textContent = "Error al guardar ❌";
+      }
+    } catch(err) {
+      console.error("Error al guardar:", err);
+      msg.textContent = "Error de conexión ❌";
+    }
+  });
+
+  loadData();
+});
+</script>
+
+</body>
+</html>

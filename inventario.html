@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Inventario de Medicamentos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #f0f4f8;
+    }
+    h1 { text-align: center; color: #003366; }
+    .container { max-width: 1000px; margin: auto; padding: 20px; }
+    form {
+      background: white; padding: 15px;
+      border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+    form input, form select {
+      padding: 8px; margin: 5px; border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #003366; color: white;
+      padding: 8px 15px; border: none;
+      border-radius: 5px; cursor: pointer; margin: 5px;
+    }
+    button:hover { background: #00509e; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background: #003366; color: white; }
+    .actions button { background: #d9534f; }
+    .actions button:hover { background: #c9302c; }
+    .edit-btn { background: #5cb85c; }
+    .edit-btn:hover { background: #449d44; }
+    .busqueda {
+      text-align: right;
+      margin-bottom: 10px;
+    }
+    .busqueda input {
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      width: 250px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Inventario de Medicamentos</h1>
+
+    <!-- Formulario -->
+    <form id="medForm">
+      <input type="hidden" id="editIndex">
+      <input type="text" id="nombre" placeholder="Nombre del medicamento" required>
+      <input type="text" id="dosis" placeholder="Dosis (ej. 500 mg)" required>
+      <select id="presentacion">
+        <option value="Tabletas">Tabletas</option>
+        <option value="Jarabe">Jarabe</option>
+        <option value="Inyectable">Inyectable</option>
+        <option value="Cápsulas">Cápsulas</option>
+        <option value="Otros">Otros</option>
+      </select>
+      <input type="number" id="cantidad" placeholder="Cantidad" required>
+      <input type="number" id="precio" placeholder="Precio (S/.)" step="0.01" required>
+      <input type="date" id="vencimiento" required>
+      <button type="submit">Guardar</button>
+      <a href="ventas.html"><button type="button">Ir a Ventas</button></a>
+    </form>
+
+    <!-- Barra de búsqueda -->
+    <div class="busqueda">
+      <input type="text" id="buscar" placeholder="Buscar medicamento..." onkeyup="buscarMedicamento()">
+    </div>
+
+    <!-- Tabla -->
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Dosis</th>
+          <th>Presentación</th>
+          <th>Cantidad</th>
+          <th>Precio (S/.)</th>
+          <th>Vencimiento</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tablaMedicamentos"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById('medForm');
+    const tabla = document.getElementById('tablaMedicamentos');
+    let medicamentos = JSON.parse(localStorage.getItem('medicamentos')) || [];
+
+    function mostrarMedicamentos() {
+      // Orden alfabético por nombre
+      medicamentos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+      tabla.innerHTML = "";
+      medicamentos.forEach((med, index) => {
+        tabla.innerHTML += `
+          <tr>
+            <td>${med.nombre}</td>
+            <td>${med.dosis}</td>
+            <td>${med.presentacion}</td>
+            <td>${med.cantidad}</td>
+            <td>S/. ${parseFloat(med.precio).toFixed(2)}</td>
+            <td>${med.vencimiento}</td>
+            <td class="actions">
+              <button class="edit-btn" onclick="editarMedicamento(${index})">Editar</button>
+              <button onclick="eliminarMedicamento(${index})">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nombre = document.getElementById('nombre').value;
+      const dosis = document.getElementById('dosis').value;
+      const presentacion = document.getElementById('presentacion').value;
+      const cantidad = document.getElementById('cantidad').value;
+      const precio = document.getElementById('precio').value;
+      const vencimiento = document.getElementById('vencimiento').value;
+      const editIndex = document.getElementById('editIndex').value;
+
+      if (editIndex === "") {
+        medicamentos.push({ nombre, dosis, presentacion, cantidad, precio, vencimiento });
+      } else {
+        medicamentos[editIndex] = { nombre, dosis, presentacion, cantidad, precio, vencimiento };
+        document.getElementById('editIndex').value = "";
+      }
+
+      localStorage.setItem('medicamentos', JSON.stringify(medicamentos));
+      form.reset();
+      mostrarMedicamentos();
+    });
+
+    function editarMedicamento(index) {
+      const med = medicamentos[index];
+      document.getElementById('nombre').value = med.nombre;
+      document.getElementById('dosis').value = med.dosis;
+      document.getElementById('presentacion').value = med.presentacion;
+      document.getElementById('cantidad').value = med.cantidad;
+      document.getElementById('precio').value = med.precio;
+      document.getElementById('vencimiento').value = med.vencimiento;
+      document.getElementById('editIndex').value = index;
+    }
+
+    function eliminarMedicamento(index) {
+      medicamentos.splice(index, 1);
+      localStorage.setItem('medicamentos', JSON.stringify(medicamentos));
+      mostrarMedicamentos();
+    }
+
+    function buscarMedicamento() {
+      const filtro = document.getElementById('buscar').value.toLowerCase();
+      const filas = document.querySelectorAll("#tablaMedicamentos tr");
+
+      filas.forEach(fila => {
+        const texto = fila.textContent.toLowerCase();
+        fila.style.display = texto.includes(filtro) ? "" : "none";
+      });
+    }
+
+    mostrarMedicamentos();
+  </script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("form");
+  const tableBody = document.querySelector("tbody");
+  const msg = document.createElement("p");
+  form.parentNode.insertBefore(msg, form);
+
+  async function loadData() {
+    try {
+      const res = await fetch("/api/inventario");
+      const data = await res.json();
+      tableBody.innerHTML = "";
+      data.forEach(item => {
+        const tr = document.createElement("tr");
+        Object.values(item).forEach(v => {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+      });
+    } catch(err) {
+      console.error("Error cargando datos:", err);
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const obj = Object.fromEntries(formData.entries());
+    try {
+      const res = await fetch("/api/inventario", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(obj)
+      });
+      if (res.ok) {
+        msg.textContent = "Registro guardado correctamente ✅";
+        form.reset(); // limpiar formulario
+        loadData(); // refrescar listado
+      } else {
+        msg.textContent = "Error al guardar ❌";
+      }
+    } catch(err) {
+      console.error("Error al guardar:", err);
+      msg.textContent = "Error de conexión ❌";
+    }
+  });
+
+  loadData();
+});
+</script>
+
+</body>
+</html>
